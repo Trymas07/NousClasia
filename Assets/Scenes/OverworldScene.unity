@@ -238,7 +238,7 @@ GameObject:
   - component: {fileID: 354966568}
   m_Layer: 6
   m_Name: GrassTrigger
-  m_TagString: Untagged
+  m_TagString: Grass
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -304,6 +304,11 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 4.51, y: 4.1}
   m_EdgeRadius: 0
+--- !u!1 &381638828 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6788521808155994601, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
+  m_PrefabInstance: {fileID: 3625280732355588370}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &413327689
 GameObject:
   m_ObjectHideFlags: 0
@@ -354,6 +359,52 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4867527766753906740, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
   m_PrefabInstance: {fileID: 3625280732355588370}
   m_PrefabAsset: {fileID: 0}
+--- !u!61 &476269383
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 381638828}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1, y: 1}
+  m_EdgeRadius: 0
 --- !u!1 &486443029
 GameObject:
   m_ObjectHideFlags: 0
@@ -398,7 +449,7 @@ GameObject:
   - component: {fileID: 486468162}
   m_Layer: 6
   m_Name: GrassTrigger (1)
-  m_TagString: Untagged
+  m_TagString: Grass
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1715,7 +1766,7 @@ GameObject:
   - component: {fileID: 1673590357}
   m_Layer: 6
   m_Name: GrassTrigger (2)
-  m_TagString: Untagged
+  m_TagString: Grass
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1827,6 +1878,10 @@ PrefabInstance:
       propertyPath: moveSpeed
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 2059693144680553562, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
+      propertyPath: m_SortingOrder
+      value: 10
+      objectReference: {fileID: 0}
     - target: {fileID: 4476693400703564077, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
       propertyPath: m_GravityScale
       value: 0
@@ -1878,7 +1933,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 6788521808155994601, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 476269383}
   m_SourcePrefab: {fileID: 100100000, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
