@@ -1,87 +1,118 @@
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public class PlayerMovement : MonoBehaviour
 {
-    [SerializeField] float moveSpeed = 8f;
-    [SerializeField] float stepDistance = 1f;
-    Vector2 moveInput;
-    Rigidbody2D myRB;
-
-    bool inTallGrass = false;
-    float distanceMoved = 0f;
-    int stepsTaken = 0;
-    int stepsToEncounter = 0;
+    [SerializeField] private float moveSpeed = 8f;
+    [SerializeField] private float stepDistance = 2f;
+    [SerializeField] private int minStepsToEncounter = 8;
+    [SerializeField] private int maxStepsToEncounter = 15;
+    [SerializeField] private int graceStepsOnEntry = 6;
     
-    void Start()
+    private Vector2 moveInput;
+    private Rigidbody2D myRigidBody;
+
+    private int grassTriggerCount = 0;
+    private bool IsInTallGrass => grassTriggerCount > 0;
+
+    private float distanceMoved = 0f;
+    private int stepsTaken = 0;
+    private int stepsToEncounter = 0;
+    private int currentGraceSteps = 0;
+    
+    private void Start()
     {
-        myRB = GetComponent<Rigidbody2D>();
+        myRigidBody = GetComponent<Rigidbody2D>();
         GenerateRandomEncounterSteps();
     }
 
-        void Update()
+    private void Update()
     {
         Run();
         CheckGrassEncounter();
     }
 
-    void OnMove(InputValue value)
+    private void OnMove(InputValue value)
     {
         moveInput = value.Get<Vector2>();
     }
 
-    void Run()
+    private void Run()
     {
-        myRB.linearVelocity = moveInput * moveSpeed;
+        myRigidBody.linearVelocity = moveInput * moveSpeed;
     }
 
-    void CheckGrassEncounter()
+    private void CheckGrassEncounter()
     {
-        if (inTallGrass && myRB.linearVelocity.magnitude > 0.1f)
+        if (IsInTallGrass && myRigidBody.linearVelocity.magnitude > 0.1f)
         {
-            distanceMoved += myRB.linearVelocity.magnitude * Time.deltaTime;
+            distanceMoved += myRigidBody.linearVelocity.magnitude * Time.deltaTime;
 
             if (distanceMoved >= stepDistance)
             {
                 distanceMoved -= stepDistance;
-                stepsTaken++;
-                Debug.Log($"Steps in grass: {stepsTaken} / {stepsToEncounter}");
 
-                if (stepsTaken >= stepsToEncounter)
+                if (currentGraceSteps > 0)
                 {
-                    StartEncounter();
+                    currentGraceSteps--;
+                    Debug.Log($"Grace step. Safe steps remaining: {currentGraceSteps} | Saved steps: {stepsTaken}");
+                }
+                else
+                {
+                    stepsTaken++;
+                    Debug.Log($"Steps in grass: {stepsTaken} / {stepsToEncounter}");
+
+                    if (stepsTaken >= stepsToEncounter)
+                    {
+                        StartEncounter();
+                    }
                 }
             }
         }
     }
 
-    void OnTriggerEnter2D(Collider2D other)
+    private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.CompareTag("Grass"))
         {
-            inTallGrass = true;
+            if (grassTriggerCount == 0)
+            {
+                currentGraceSteps = graceStepsOnEntry;
+            }
+
+            grassTriggerCount++;
         } 
     }
 
-    void OnTriggerExit2D(Collider2D other)
+    private void OnTriggerExit2D(Collider2D other)
     {
         if (other.CompareTag("Grass"))
         {
-            inTallGrass = false;
+            grassTriggerCount--;
+
+            if (grassTriggerCount < 0)
+            {
+                grassTriggerCount = 0;
+                distanceMoved = 0f;
+            }
+
         }
     }
 
-    void GenerateRandomEncounterSteps()
+    private void GenerateRandomEncounterSteps()
     {
-        stepsToEncounter = Random.Range(5, 16);
+        stepsToEncounter = Random.Range(minStepsToEncounter, maxStepsToEncounter +1);
     }
 
-    void StartEncounter()
+    private void StartEncounter()
     {
         Debug.Log("Starting Battle");
 
         stepsTaken = 0;
+        currentGraceSteps = 0;
+        grassTriggerCount = 0;
         GenerateRandomEncounterSteps();
 
         SceneManager.LoadScene("BattleScene");
