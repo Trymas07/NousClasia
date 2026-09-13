@@ -1876,11 +1876,23 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1463963671068382341, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
       propertyPath: moveSpeed
-      value: 8
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 1463963671068382341, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
       propertyPath: stepDistance
-      value: 1
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1463963671068382341, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
+      propertyPath: graceStepsOnEntry
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1463963671068382341, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
+      propertyPath: maxStepsToEncounter
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 1463963671068382341, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
+      propertyPath: minStepsToEncounter
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 2059693144680553562, guid: 89fd61e0868298f4789cdb63bc9195b3, type: 3}
       propertyPath: m_SortingOrder

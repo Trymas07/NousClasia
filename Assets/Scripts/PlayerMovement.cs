@@ -26,6 +26,12 @@ public class PlayerMovement : MonoBehaviour
     {
         myRigidBody = GetComponent<Rigidbody2D>();
         GenerateRandomEncounterSteps();
+
+        if (GameManager.Instance != null && GameManager.Instance.IsReturningFromBattle)
+        {
+            transform.position = GameManager.Instance.LastPlayerPosition;
+            GameManager.Instance.IsReturningFromBattle = false;
+        }
     }
 
     private void Update()
@@ -109,6 +115,11 @@ public class PlayerMovement : MonoBehaviour
     private void StartEncounter()
     {
         Debug.Log("Starting Battle");
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.LastPlayerPosition = transform.position;
+        }
 
         stepsTaken = 0;
         currentGraceSteps = 0;
