@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -12,6 +13,12 @@ public class BattleManager : MonoBehaviour
     [SerializeField] private GameObject attackSubPanel;
     [SerializeField] private GameObject itemSubPanel;
 
+    [SerializeField] private Unit playerUnit;
+    [SerializeField] private List<Unit> enemyUnits = new List<Unit>();
+
+    [SerializeField] private BattleHUD playerHUD;
+    [SerializeField] private List<BattleHUD> enemyHUDList = new List<BattleHUD>();
+
     public BattleState State { get; private set; }
 
     void Start()
@@ -24,7 +31,37 @@ public class BattleManager : MonoBehaviour
     {
         ShowPanel(null);
 
-        Debug.Log("Loading battle stats...");
+        if (playerUnit != null) playerUnit.InitializeUnit();
+        if (playerHUD != null && playerUnit != null) playerHUD.SetHUD(playerUnit);
+
+        int enemiesToSpawn = Random.Range(1, enemyUnits.Count + 1);
+
+        for (int i = 0; i < enemyUnits.Count; i++)
+        {
+            bool shouldBeActive = i < enemiesToSpawn;
+
+            if (enemyUnits[i] != null)
+            {
+                enemyUnits[i].gameObject.SetActive(shouldBeActive);
+
+                if (shouldBeActive)
+                {
+                    enemyUnits[i].InitializeUnit();
+                }
+            }
+
+            if (i < enemyHUDList.Count && enemyHUDList[i] != null)
+            {
+                enemyHUDList[i].gameObject.SetActive(shouldBeActive);
+
+                if (shouldBeActive)
+                {
+                    enemyHUDList[i].SetHUD(enemyUnits[i]);
+                }
+            }
+        }
+
+        Debug.Log($"Loading battle stats... Enountered {enemiesToSpawn} enemy/enemies.");
         yield return new WaitForSeconds(1f);
 
         OpenMainActionsMenu();
@@ -81,12 +118,26 @@ public class BattleManager : MonoBehaviour
         State = BattleState.BUSY;
         ShowPanel(null);
 
-        Debug.Log($"Player performs: {attackName}");
+        int targetIndex = GetFirstAliveEnemyIndex();
+
+        if (targetIndex != -1)
+        {
+            Unit targetEnemy = enemyUnits[targetIndex];
+            BattleHUD targetHUD = (targetIndex < enemyHUDList.Count) ? enemyHUDList[targetIndex] : null;
+
+            int damageDealt = targetEnemy.TakePhysicalDamage(playerUnit, skillMiltiplier: 1.0f);
+
+            if (targetHUD != null)
+            {
+                targetHUD.SetHP(targetEnemy.CurrentHP, targetEnemy.MaxHP);
+            }
+
+            Debug.Log($"Player performs: {attackName} on {targetEnemy.UnitName} dealing {damageDealt} damage");
+        }
+
         yield return new WaitForSeconds(1.5f);
 
-        bool enemyIsDead = true;
-
-        if (enemyIsDead)
+        if (AreAllEnemiesDead())
         {
             State = BattleState.WON;
             EndBattle();
@@ -101,10 +152,31 @@ public class BattleManager : MonoBehaviour
     private IEnumerator EnemyTurn()
     {
         Debug.Log("Enemy Turn");
-        yield return new WaitForSeconds(1.5f);
-
-        Debug.Log("Enemy attacked the player");
         yield return new WaitForSeconds(1f);
+
+        for (int i = 0; i < enemyUnits.Count; i++)
+        {
+            Unit enemy = enemyUnits[i];
+
+            if (enemy == null || !enemy.gameObject.activeSelf || enemy.IsDead()) continue;
+
+            int damageDealt = playerUnit.TakePhysicalDamage(enemy, skillMiltiplier: 1.0f);
+
+            if (playerHUD != null)
+            {
+                playerHUD.SetHP(playerUnit.CurrentHP, playerUnit.MaxHP);
+            }
+
+            Debug.Log($"{enemy.UnitName} (#{i + 1}) attacked dealing {damageDealt} damage");
+            yield return new WaitForSeconds(0.8f);
+
+            if (playerUnit.IsDead())
+            {
+                State = BattleState.LOST;
+                EndBattle();
+                yield break;
+            }
+        }
 
         OpenMainActionsMenu();
     }
@@ -137,5 +209,29 @@ public class BattleManager : MonoBehaviour
             Debug.Log("Defeat");
         }
 
+    }
+
+    private int GetFirstAliveEnemyIndex()
+    {
+        for (int i = 0; i < enemyUnits.Count; i++)
+        {
+            if (enemyUnits[i] != null && enemyUnits[i].gameObject.activeSelf && !enemyUnits[i].IsDead())
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private bool AreAllEnemiesDead()
+    {
+        foreach (var enemy in enemyUnits)
+        {
+            if (enemy != null && enemy.gameObject.activeSelf && !enemy.IsDead())
+            {
+                return false;
+            }
+        }
+        return true;
     }
 }
