@@ -2,8 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 
-public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, ENEMYTURN, BUSY, WON, LOST }
+public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
 
 public class BattleManager : MonoBehaviour
 {
@@ -19,12 +20,25 @@ public class BattleManager : MonoBehaviour
     [SerializeField] private BattleHUD playerHUD;
     [SerializeField] private List<BattleHUD> enemyHUDList = new List<BattleHUD>();
 
+    [SerializeField] private GameObject targetIndicator;
+    [SerializeField] private float indicatorOffset = 2.0f;
+    private int currentTargetIndex = 0;
+    private string pendingAttackName = "";
+
     public BattleState State { get; private set; }
 
     void Start()
     {
         State = BattleState.START;
         StartCoroutine(SetupBattle());
+    }
+
+    private void Update()
+    {
+        if (State == BattleState.PLAYERTURN_TARGETING)
+        {
+            HandleTargetingInput();
+        }   
     }
 
     private IEnumerator SetupBattle()
@@ -110,27 +124,112 @@ public class BattleManager : MonoBehaviour
     {
         if (State != BattleState.PLAYERTURN_SUBMENU) return;
 
-        StartCoroutine(PlayerAttackSequence("Basic Attack"));
+        pendingAttackName = "Basic Attack";
+        StartTargeting();
     }
 
-    private IEnumerator PlayerAttackSequence(string attackName)
+    private void StartTargeting()
     {
-        State = BattleState.BUSY;
+        State = BattleState.PLAYERTURN_TARGETING;
         ShowPanel(null);
 
-        int targetIndex = GetFirstAliveEnemyIndex();
+        currentTargetIndex = GetFirstAliveEnemyIndex();
 
-        if (targetIndex != -1)
+        if (currentTargetIndex != -1 && targetIndicator != null)
         {
-            Unit targetEnemy = enemyUnits[targetIndex];
-            BattleHUD targetHUD = (targetIndex < enemyHUDList.Count) ? enemyHUDList[targetIndex] : null;
+            targetIndicator.SetActive(true);
+            UpdateTargetIndicatorPosition();
+        }
+        else if (currentTargetIndex == -1)
+        {
+            State = BattleState.PLAYERTURN_SUBMENU;
+            ShowPanel(attackSubPanel);
+        }
+    }
 
-            int damageDealt = targetEnemy.TakePhysicalDamage(playerUnit, skillMiltiplier: 1.0f);
+    private void HandleTargetingInput()
+    {
+        var keyboard = Keyboard.current;
+        if (keyboard == null) return;
 
-            if (targetHUD != null)
+        if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame)
+        {
+            CycleTarget(-1);
+        }
+        else if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame)
+        {
+            CycleTarget(1);
+        }
+        else if (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+        {
+            if (currentTargetIndex >= 0 && currentTargetIndex < enemyUnits.Count)
             {
-                targetHUD.SetHP(targetEnemy.CurrentHP, targetEnemy.MaxHP);
+                if (targetIndicator != null) targetIndicator.SetActive(false);
+                StartCoroutine(PlayerAttackSequence(pendingAttackName, currentTargetIndex));
             }
+        }
+        else if (keyboard.escapeKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame)
+        {
+            if (targetIndicator != null) targetIndicator.SetActive(false);
+            State = BattleState.PLAYERTURN_SUBMENU;
+            ShowPanel(attackSubPanel);
+        }
+    }
+
+    private void CycleTarget(int direction)
+    {
+        if (enemyUnits == null || enemyUnits.Count == 0) return;
+
+        int count = enemyUnits.Count;
+        int checkIndex = currentTargetIndex;
+
+        for (int i = 0; i < count; i++)
+        {
+            checkIndex += direction;
+
+            if (checkIndex >= count) checkIndex = 0;
+            if (checkIndex < 0) checkIndex = count - 1;
+            Unit potentialTarget = enemyUnits[checkIndex];
+            
+            if (potentialTarget != null && potentialTarget.gameObject.activeSelf && !potentialTarget.IsDead())
+            {
+                currentTargetIndex = checkIndex;
+                UpdateTargetIndicatorPosition();
+                return;
+            }
+        }
+    }
+
+    private void UpdateTargetIndicatorPosition()
+    {
+        if (targetIndicator != null && currentTargetIndex >= 0 && currentTargetIndex < enemyUnits.Count)
+        {
+            Unit target = enemyUnits[currentTargetIndex];
+            if (target != null)
+            {
+                targetIndicator.transform.position = target.transform.position + new Vector3(0, indicatorOffset, 0);
+            }
+        }
+    }
+
+    private IEnumerator PlayerAttackSequence(string attackName, int targetIndex)
+    {
+        State = BattleState.BUSY;
+
+        if (targetIndex < 0 || targetIndex >= enemyUnits.Count)
+        {
+            Debug.LogError($"Invalid target index: {targetIndex}");
+            OpenMainActionsMenu();
+            yield break;
+        }
+
+        Unit targetEnemy = enemyUnits[targetIndex];
+        BattleHUD targetHUD = (targetIndex >= 0 && targetIndex < enemyHUDList.Count) ? enemyHUDList[targetIndex] : null;
+
+        if (targetEnemy != null)
+        {
+            int damageDealt = targetEnemy.TakePhysicalDamage(playerUnit, skillMiltiplier: 1.0f);
+            if (targetHUD != null) targetHUD.SetHP(targetEnemy.CurrentHP, targetEnemy.MaxHP);
 
             Debug.Log($"Player performs: {attackName} on {targetEnemy.UnitName} dealing {damageDealt} damage");
         }
