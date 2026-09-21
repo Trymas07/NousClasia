@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
+using System.Linq;
 
 public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
 
@@ -24,6 +25,8 @@ public class BattleManager : MonoBehaviour
     [SerializeField] private float indicatorOffset = 2.0f;
     private int currentTargetIndex = 0;
     private string pendingAttackName = "";
+
+    private List<Unit> turnQueue = new List<Unit>();
 
     public BattleState State { get; private set; }
 
@@ -78,7 +81,74 @@ public class BattleManager : MonoBehaviour
         Debug.Log($"Loading battle stats... Enountered {enemiesToSpawn} enemy/enemies.");
         yield return new WaitForSeconds(1f);
 
-        OpenMainActionsMenu();
+        NextTurn();
+    }
+
+    private void NextTurn()
+    {
+        if (playerUnit.IsDead())
+        {
+            State = BattleState.LOST;
+            EndBattle();
+            return;
+        }
+        if (AreAllEnemiesDead())
+        {
+            State = BattleState.WON;
+            EndBattle();
+            return;
+        }
+
+        turnQueue.RemoveAll(u => u == null || !u.gameObject.activeSelf || u.IsDead());
+
+        if (turnQueue.Count == 0)
+        {
+            Debug.Log("---New Round Starting---");
+            
+            int minEnemySpeed = enemyUnits
+                .Where(e => e != null && e.gameObject.activeSelf && !e.IsDead())
+                .Select(e => e.Speed)
+                .DefaultIfEmpty(1)
+                .Min();
+
+            int playerTurns = (minEnemySpeed > 0 && playerUnit.Speed >= minEnemySpeed * 2) ? 2 : 1;
+
+            for (int i = 0; i < playerTurns; i++)
+            {
+                turnQueue.Add(playerUnit);
+            }
+
+            foreach (var enemy in enemyUnits)
+            {
+                if (enemy != null && enemy.gameObject.activeSelf && !enemy.IsDead())
+                {
+                    int enemyTurns = (enemy.Speed >= playerUnit.Speed * 2) ? 2 : 1;
+
+                    for (int i = 0; i < enemyTurns; i++)
+                    {
+                        turnQueue.Add(enemy);
+                    }
+                }
+            }
+
+            turnQueue = turnQueue.OrderByDescending(u => u.Speed).ToList();
+
+            string queueLog = "Order in this round: ";
+            foreach (var u in turnQueue) queueLog += $"{u.UnitName} (SPD:{u.Speed}) ->";
+            Debug.Log(queueLog);
+        }
+
+        Unit currentActor = turnQueue[0];
+        turnQueue.RemoveAt(0);
+
+        if (currentActor == playerUnit)
+        {
+            OpenMainActionsMenu();
+        }
+        else
+        {
+            StartCoroutine(SingleEnemyTurn(currentActor));
+        }
     }
 
     public void OpenMainActionsMenu()
@@ -234,50 +304,25 @@ public class BattleManager : MonoBehaviour
             Debug.Log($"Player performs: {attackName} on {targetEnemy.UnitName} dealing {damageDealt} damage");
         }
 
-        yield return new WaitForSeconds(1.5f);
+        yield return new WaitForSeconds(1.0f);
 
-        if (AreAllEnemiesDead())
-        {
-            State = BattleState.WON;
-            EndBattle();
-        }
-        else
-        {
-            State = BattleState.ENEMYTURN;
-            StartCoroutine(EnemyTurn());
-        }
+        NextTurn();
     }
 
-    private IEnumerator EnemyTurn()
+    private IEnumerator SingleEnemyTurn(Unit enemyActor)
     {
-        Debug.Log("Enemy Turn");
-        yield return new WaitForSeconds(1f);
+        State = BattleState.ENEMYTURN;
 
-        for (int i = 0; i < enemyUnits.Count; i++)
-        {
-            Unit enemy = enemyUnits[i];
+        Debug.Log($"{enemyActor.UnitName} is attacking");
+        yield return new WaitForSeconds(0.5f);
 
-            if (enemy == null || !enemy.gameObject.activeSelf || enemy.IsDead()) continue;
+        int damageDealt = playerUnit.TakePhysicalDamage(enemyActor, skillMiltiplier: 1.0f);
+        if (playerHUD != null) playerHUD.SetHP(playerUnit.CurrentHP, playerUnit.MaxHP);
 
-            int damageDealt = playerUnit.TakePhysicalDamage(enemy, skillMiltiplier: 1.0f);
+        Debug.Log($"{enemyActor.UnitName} dealt {damageDealt} damage to the Player");
+        yield return new WaitForSeconds(1.0f);
 
-            if (playerHUD != null)
-            {
-                playerHUD.SetHP(playerUnit.CurrentHP, playerUnit.MaxHP);
-            }
-
-            Debug.Log($"{enemy.UnitName} (#{i + 1}) attacked dealing {damageDealt} damage");
-            yield return new WaitForSeconds(0.8f);
-
-            if (playerUnit.IsDead())
-            {
-                State = BattleState.LOST;
-                EndBattle();
-                yield break;
-            }
-        }
-
-        OpenMainActionsMenu();
+        NextTurn();
     }
 
     public void OnMainRunButton()
@@ -307,7 +352,6 @@ public class BattleManager : MonoBehaviour
         {
             Debug.Log("Defeat");
         }
-
     }
 
     private int GetFirstAliveEnemyIndex()
