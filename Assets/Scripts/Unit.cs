@@ -22,6 +22,7 @@ public class Unit : MonoBehaviour
     public int Resistance {get; private set;}
     public int Speed {get; private set;}
     public bool IsGuarding {get; private set;} 
+    public float MaxEvasionCap {get; private set;}
 
     private void Awake()
     {
@@ -51,6 +52,7 @@ public class Unit : MonoBehaviour
         Resistance = unitData.resistance;
         Speed = unitData.speed;
         IsGuarding = false;
+        MaxEvasionCap = 40.0f;
     }
 
     public void StartGuard()
@@ -61,6 +63,23 @@ public class Unit : MonoBehaviour
     public void ResetGuard()
     {
         IsGuarding = false;
+    }
+
+    public void SetMaxEvasionCap(float newCap)
+    {
+        MaxEvasionCap = newCap;
+    }
+
+    public bool ChceckEvade(Unit attacker)
+    {
+        if (attacker == null) return false;
+
+        int speedDifference = Speed - attacker.Speed;
+        float evasionChance = 5.0f + Mathf.Max(0, speedDifference) * 2.0f;
+
+        evasionChance = Mathf.Clamp(evasionChance, 5.0f, MaxEvasionCap);
+        float roll = Random.Range(0.0f, 100.0f);
+        return roll < evasionChance;
     }
 
     // Formułka na obrażenia fizyczne: (ATK * skillMiltiplier - DEF * 0.5) * randomModifier (0.9 to 1.1)

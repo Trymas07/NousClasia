@@ -318,14 +318,19 @@ public class BattleManager : MonoBehaviour
 
         if (targetEnemy != null)
         {
-            int damageDealt = targetEnemy.TakePhysicalDamage(playerUnit, skillMiltiplier: 1.0f);
-            if (targetHUD != null) targetHUD.SetHP(targetEnemy.CurrentHP, targetEnemy.MaxHP);
-
-            Debug.Log($"Player performs: {attackName} on {targetEnemy.UnitName} dealing {damageDealt} damage");
+            if (targetEnemy.ChceckEvade(playerUnit))
+            {
+                Debug.Log($"Player performs {attackName} on {targetEnemy.UnitName}, but the attack missed");
+            }
+            else
+            {
+                int damageDealt = targetEnemy.TakePhysicalDamage(playerUnit, skillMiltiplier: 1.0f);
+                if (targetHUD != null) targetHUD.SetHP(targetEnemy.CurrentHP, targetEnemy.MaxHP);
+                Debug.Log($"Player performs {attackName} on {targetEnemy.UnitName} dealing {damageDealt} damage");
+            }
         }
 
         yield return new WaitForSeconds(1.0f);
-
         NextTurn();
     }
 
@@ -336,12 +341,18 @@ public class BattleManager : MonoBehaviour
         Debug.Log($"{enemyActor.UnitName} is attacking");
         yield return new WaitForSeconds(0.5f);
 
-        int damageDealt = playerUnit.TakePhysicalDamage(enemyActor, skillMiltiplier: 1.0f);
-        if (playerHUD != null) playerHUD.SetHP(playerUnit.CurrentHP, playerUnit.MaxHP);
+        if (playerUnit.ChceckEvade(enemyActor))
+        {
+            Debug.Log($"{playerUnit.UnitName} evaded {enemyActor.UnitName} attack");
+        }
+        else
+        {
+            int damageDealt = playerUnit.TakePhysicalDamage(enemyActor, skillMiltiplier: 1.0f);
+            if (playerHUD != null) playerHUD.SetHP(playerUnit.CurrentHP, playerUnit.MaxHP);
+            Debug.Log($"{enemyActor.UnitName} dealt {damageDealt} damage to the Player");
+        }
 
-        Debug.Log($"{enemyActor.UnitName} dealt {damageDealt} damage to the Player");
         yield return new WaitForSeconds(1.0f);
-
         NextTurn();
     }
 
