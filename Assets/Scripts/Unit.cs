@@ -21,6 +21,7 @@ public class Unit : MonoBehaviour
     public int Intelligence { get; private set;}
     public int Resistance {get; private set;}
     public int Speed {get; private set;}
+    public bool IsGuarding {get; private set;} 
 
     private void Awake()
     {
@@ -49,6 +50,17 @@ public class Unit : MonoBehaviour
         Intelligence = unitData.intelligence;
         Resistance = unitData.resistance;
         Speed = unitData.speed;
+        IsGuarding = false;
+    }
+
+    public void StartGuard()
+    {
+        IsGuarding = true;
+    }
+
+    public void ResetGuard()
+    {
+        IsGuarding = false;
     }
 
     // Formułka na obrażenia fizyczne: (ATK * skillMiltiplier - DEF * 0.5) * randomModifier (0.9 to 1.1)
@@ -57,8 +69,12 @@ public class Unit : MonoBehaviour
         float randomModifier = Random.Range(0.9f, 1.1f);
         float rawDamage = (attacker.Attack * skillMiltiplier - Defense * 0.5f) * randomModifier;
 
-        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
+        if (IsGuarding)
+        {
+            rawDamage *= 0.5f;
+        }
 
+        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
         CurrentHP = Mathf.Max(0, CurrentHP - finalDamage);
         return finalDamage;
     }
@@ -69,8 +85,12 @@ public class Unit : MonoBehaviour
         float randomModifier = Random.Range(0.9f, 1.1f);
         float rawDamage = (attacker.Intelligence * skillMiltiplier - Resistance * 0.5f) * randomModifier;
 
-        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
+        if (IsGuarding)
+        {
+            rawDamage *= 0.5f;
+        }
 
+        int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
         CurrentHP = Mathf.Max(0, CurrentHP - finalDamage);
         return finalDamage;
     }

@@ -141,6 +141,8 @@ public class BattleManager : MonoBehaviour
         Unit currentActor = turnQueue[0];
         turnQueue.RemoveAt(0);
 
+        currentActor.ResetGuard();
+
         if (currentActor == playerUnit)
         {
             OpenMainActionsMenu();
@@ -174,6 +176,24 @@ public class BattleManager : MonoBehaviour
         State = BattleState.PLAYERTURN_SUBMENU;
         ShowPanel(itemSubPanel);
         Debug.Log("Opening inventory");
+    }
+
+    public void OnMainDefendButton()
+    {
+        if (State != BattleState.PLAYERTURN_MAIN) return;
+        StartCoroutine(PlayerDefendSequence());
+    }
+
+    private IEnumerator PlayerDefendSequence()
+    {
+        State = BattleState.BUSY;
+        ShowPanel(null);
+
+        playerUnit.StartGuard();
+        Debug.Log($"{playerUnit.UnitName} is in Defensive Stance (-50% damage until next turn)");
+        yield return new WaitForSeconds(0.8f);
+
+        NextTurn();
     }
 
     public void OnBackButton()
