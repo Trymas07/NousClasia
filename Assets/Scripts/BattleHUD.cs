@@ -24,12 +24,12 @@ public class BattleHUD : MonoBehaviour
 
         if (mpSlider != null)
         {
-            mpSlider.maxValue = unit.MaxMP;
-            mpSlider.value = unit.CurrentMP;
+            mpSlider.maxValue = unit.MaxSanity;
+            mpSlider.value = unit.CurrentSanity;
         }
 
         UpdateHPText(unit.CurrentHP, unit.MaxHP);
-        UpdateMPText(unit.CurrentMP, unit.MaxMP);
+        UpdateMPText(unit.CurrentSanity, unit.MaxSanity);
     }
 
     public void SetHP(int currentHP, int maxHP)

@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using System.Linq;
 
-public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
+public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_SANITY_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
 
 public class BattleManager : MonoBehaviour
 {
@@ -13,6 +13,7 @@ public class BattleManager : MonoBehaviour
 
     [SerializeField] private GameObject mainActionsPanel;
     [SerializeField] private GameObject attackSubPanel;
+    [SerializeField] private GameObject sanitySubPanel;
     [SerializeField] private GameObject itemSubPanel;
 
     [SerializeField] private Unit playerUnit;
@@ -141,7 +142,7 @@ public class BattleManager : MonoBehaviour
         Unit currentActor = turnQueue[0];
         turnQueue.RemoveAt(0);
 
-        currentActor.ResetGuard();
+        currentActor.OnTurnStart();
 
         if (currentActor == playerUnit)
         {
@@ -167,6 +168,15 @@ public class BattleManager : MonoBehaviour
         State = BattleState.PLAYERTURN_SUBMENU;
         ShowPanel(attackSubPanel);
         Debug.Log("Select your attack");
+    }
+
+    public void OnMainSanityButton()
+    {
+        if (State != BattleState.PLAYERTURN_MAIN) return;
+
+        State = BattleState.PLAYERTURN_SANITY_SUBMENU;
+        ShowPanel(sanitySubPanel);
+        Debug.Log("Select your Sanity skill");
     }
 
     public void OnMainItemButton()
@@ -198,7 +208,7 @@ public class BattleManager : MonoBehaviour
 
     public void OnBackButton()
     {
-        if (State != BattleState.PLAYERTURN_SUBMENU) return;
+        if (State != BattleState.PLAYERTURN_SUBMENU && State != BattleState.PLAYERTURN_SANITY_SUBMENU) return;
 
         OpenMainActionsMenu();
     }
@@ -207,6 +217,7 @@ public class BattleManager : MonoBehaviour
     {
         if (mainActionsPanel != null) mainActionsPanel.SetActive(mainActionsPanel == panelToShow);
         if (attackSubPanel != null) attackSubPanel.SetActive(attackSubPanel == panelToShow);
+        if (sanitySubPanel != null) sanitySubPanel.SetActive(sanitySubPanel == panelToShow);
         if (itemSubPanel != null) itemSubPanel.SetActive(itemSubPanel == panelToShow);
     }
 
@@ -216,6 +227,34 @@ public class BattleManager : MonoBehaviour
 
         pendingAttackName = "Basic Attack";
         StartTargeting();
+    }
+
+    public void OnSkillSlot1() => ExecuteEquippedSkill(0);
+    public void OnSkillSlot2() => ExecuteEquippedSkill(1);
+    public void OnSkillSlot3() => ExecuteEquippedSkill(2);
+    public void OnSkillSlot4() => ExecuteEquippedSkill(3);
+
+    private void ExecuteEquippedSkill(int slotIndex)
+    {
+        if (State != BattleState.PLAYERTURN_SANITY_SUBMENU) return;
+
+        if (slotIndex >= playerUnit.EquippedSanitySkills.Count)
+        {
+            Debug.Log("This skill slot is empty");
+            return;
+        }
+
+        string skillName = playerUnit.EquippedSanitySkills[slotIndex];
+
+        if (skillName == "Heal" || skillName == "AttackBuff")
+        {
+            StartCoroutine(PlayerSkillSequence(skillName, -1));
+        }
+        else
+        {
+            pendingAttackName = skillName;
+            StartTargeting();
+        }
     }
 
     private void StartTargeting()
@@ -232,8 +271,7 @@ public class BattleManager : MonoBehaviour
         }
         else if (currentTargetIndex == -1)
         {
-            State = BattleState.PLAYERTURN_SUBMENU;
-            ShowPanel(attackSubPanel);
+            CancelTargeting();
         }
     }
 
@@ -261,6 +299,19 @@ public class BattleManager : MonoBehaviour
         else if (keyboard.escapeKey.wasPressedThisFrame || keyboard.backspaceKey.wasPressedThisFrame)
         {
             if (targetIndicator != null) targetIndicator.SetActive(false);
+            CancelTargeting();
+        }
+    }
+
+    private void CancelTargeting()
+    {
+        if (playerUnit.EquippedSanitySkills.Contains(pendingAttackName))
+        {
+            State = BattleState.PLAYERTURN_SANITY_SUBMENU;
+            ShowPanel(sanitySubPanel);
+        }
+        else
+        {
             State = BattleState.PLAYERTURN_SUBMENU;
             ShowPanel(attackSubPanel);
         }
@@ -304,6 +355,12 @@ public class BattleManager : MonoBehaviour
 
     private IEnumerator PlayerAttackSequence(string attackName, int targetIndex)
     {
+        if (playerUnit.EquippedSanitySkills.Contains(attackName))
+        {
+            yield return StartCoroutine(PlayerSkillSequence(attackName, targetIndex));
+            yield break;
+        }
+
         State = BattleState.BUSY;
 
         if (targetIndex < 0 || targetIndex >= enemyUnits.Count)
@@ -318,7 +375,7 @@ public class BattleManager : MonoBehaviour
 
         if (targetEnemy != null)
         {
-            if (targetEnemy.ChceckEvade(playerUnit))
+            if (targetEnemy.CheckEvade(playerUnit))
             {
                 Debug.Log($"Player performs {attackName} on {targetEnemy.UnitName}, but the attack missed");
             }
@@ -334,6 +391,44 @@ public class BattleManager : MonoBehaviour
         NextTurn();
     }
 
+    private IEnumerator PlayerSkillSequence(string skillName, int targetIndex)
+    {
+        State = BattleState.BUSY;
+        ShowPanel(null);
+
+        bool costPaid = true;
+        if (skillName == "Heal") costPaid = playerUnit.ConsumeSanity(20);
+        else if (skillName == "AttackBuff") costPaid = playerUnit.ConsumeSanity(35);
+
+        if (!costPaid)
+        {
+            Debug.Log("Not enough strenght to bear the burden of mind (Insufficient Sanity)");
+            OpenMainActionsMenu();
+            yield break;
+        }
+
+        if (skillName == "Heal")
+        {
+            int healAmount = 25;
+            playerUnit.Heal(healAmount);
+            Debug.Log($"{playerUnit.UnitName} discards thoughts for 20 Sanity (+ {healAmount} HP)");
+        }
+        else if (skillName == "AttackBuff")
+        {
+            playerUnit.ApplyAttackBuff(turns: 4, multiplier: 1.30f);
+            Debug.Log($"{playerUnit.UnitName} feeds on madness (35 Sanity). Attacks are 30% stronger for 3 turns");
+        }
+        else
+        {
+            Debug.Log($"Offensive skill used: {skillName}");
+        }
+
+        if (playerHUD != null) playerHUD.SetHUD(playerUnit);
+
+        yield return new WaitForSeconds(1.0f);
+        NextTurn();
+    }
+
     private IEnumerator SingleEnemyTurn(Unit enemyActor)
     {
         State = BattleState.ENEMYTURN;
@@ -341,7 +436,7 @@ public class BattleManager : MonoBehaviour
         Debug.Log($"{enemyActor.UnitName} is attacking");
         yield return new WaitForSeconds(0.5f);
 
-        if (playerUnit.ChceckEvade(enemyActor))
+        if (playerUnit.CheckEvade(enemyActor))
         {
             Debug.Log($"{playerUnit.UnitName} evaded {enemyActor.UnitName} attack");
         }

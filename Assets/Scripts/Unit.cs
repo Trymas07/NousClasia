@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Data.Common;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -13,8 +14,8 @@ public class Unit : MonoBehaviour
     public int MaxHP {get; private set;}
     public int CurrentHP {get; private set;}
 
-    public int MaxMP {get; private set;}
-    public int CurrentMP {get; private set;}
+    public int MaxSanity {get; private set;}
+    public int CurrentSanity {get; private set;}
 
     public int Attack {get; private set;}
     public int Defense {get; private set;}
@@ -23,6 +24,11 @@ public class Unit : MonoBehaviour
     public int Speed {get; private set;}
     public bool IsGuarding {get; private set;} 
     public float MaxEvasionCap {get; private set;}
+    
+    public int AttackBuffTurns {get; private set;}
+    public float AttackBuffMultiplier {get; private set;}
+
+    public List<string> EquippedSanitySkills {get; private set;} = new List<string>();
 
     private void Awake()
     {
@@ -43,8 +49,8 @@ public class Unit : MonoBehaviour
         MaxHP = unitData.maxHP;
         CurrentHP = MaxHP;
 
-        MaxMP = unitData.maxMP;
-        CurrentMP = MaxMP;
+        MaxSanity = unitData.maxSanity;
+        CurrentSanity = MaxSanity;
 
         Attack = unitData.attack;
         Defense = unitData.defense;
@@ -53,6 +59,13 @@ public class Unit : MonoBehaviour
         Speed = unitData.speed;
         IsGuarding = false;
         MaxEvasionCap = 40.0f;
+
+        AttackBuffTurns = 0;
+        AttackBuffMultiplier = 1.0f;
+
+        EquippedSanitySkills.Clear();
+        EquippedSanitySkills.Add("Heal");
+        EquippedSanitySkills.Add("AttackBuff");
     }
 
     public void StartGuard()
@@ -65,12 +78,27 @@ public class Unit : MonoBehaviour
         IsGuarding = false;
     }
 
+    public void OnTurnStart()
+    {
+        IsGuarding = false;
+
+        if (AttackBuffTurns > 0)
+        {
+            AttackBuffTurns--;
+            if (AttackBuffTurns == 0)
+            {
+                AttackBuffMultiplier = 1.0f;
+                Debug.Log($"The attack buff on {UnitName} has expired");
+            }
+        }
+    }
+
     public void SetMaxEvasionCap(float newCap)
     {
         MaxEvasionCap = newCap;
     }
 
-    public bool ChceckEvade(Unit attacker)
+    public bool CheckEvade(Unit attacker)
     {
         if (attacker == null) return false;
 
@@ -85,8 +113,12 @@ public class Unit : MonoBehaviour
     // Formułka na obrażenia fizyczne: (ATK * skillMiltiplier - DEF * 0.5) * randomModifier (0.9 to 1.1)
     public int TakePhysicalDamage(Unit attacker, float skillMiltiplier = 1.0f)
     {
+        Debug.Log($"[DEBUG] Calculating damage. Current attacker multiplier ({attacker.UnitName}): {attacker.AttackBuffMultiplier}");
+
         float randomModifier = Random.Range(0.9f, 1.1f);
-        float rawDamage = (attacker.Attack * skillMiltiplier - Defense * 0.5f) * randomModifier;
+
+        float baseDamage = Mathf.Max(1.0f, attacker.Attack * skillMiltiplier - Defense * 0.5f);
+        float rawDamage = baseDamage * attacker.AttackBuffMultiplier * randomModifier;
 
         if (IsGuarding)
         {
@@ -95,6 +127,7 @@ public class Unit : MonoBehaviour
 
         int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
         CurrentHP = Mathf.Max(0, CurrentHP - finalDamage);
+        Debug.Log($"[DEBUG] Final damage dealt: {finalDamage}");
         return finalDamage;
     }
 
@@ -102,7 +135,9 @@ public class Unit : MonoBehaviour
     public int TakeMagicDamage(Unit attacker, float skillMiltiplier = 1.0f)
     {
         float randomModifier = Random.Range(0.9f, 1.1f);
-        float rawDamage = (attacker.Intelligence * skillMiltiplier - Resistance * 0.5f) * randomModifier;
+
+        float baseDamage = Mathf.Max(1.0f, attacker.Intelligence * skillMiltiplier - Resistance * 0.5f);
+        float rawDamage = baseDamage * attacker.AttackBuffMultiplier * randomModifier;
 
         if (IsGuarding)
         {
@@ -119,15 +154,35 @@ public class Unit : MonoBehaviour
         CurrentHP = Mathf.Min(MaxHP, CurrentHP + amount);
     }
 
-    public bool ConsumeMP(int amount)
+    public void ApplyAttackBuff(int turns, float multiplier)
     {
-        if (CurrentMP >= amount)
-        {
-            CurrentMP -= amount;
-            return true;
-        }
-        return false;
+        AttackBuffTurns = turns;
+        AttackBuffMultiplier = multiplier;
     }
+
+    public bool ConsumeSanity(int amount)
+    {
+        if (CurrentSanity < amount)
+        {
+            int missingSanity = amount - CurrentSanity;
+            if (CurrentHP <= missingSanity) return false;
+
+            CurrentSanity = 0;
+            CurrentHP -= missingSanity;
+            Debug.Log($"{UnitName} burns away their own health ({missingSanity} HP) due to lack of Sanity");
+        }
+        else
+        {
+            CurrentSanity -= amount;
+        }
+        return true;
+    }
+
+    public bool IsSkillUnlocked(int requiredInt)
+    {
+        return Intelligence >= requiredInt;
+    }
+
 
     public bool IsDead()
     {

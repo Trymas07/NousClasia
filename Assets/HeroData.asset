@@ -20,4 +20,4 @@ MonoBehaviour:
   defense: 10
   intelligence: 15
   resistance: 8
-  speed: 16
+  speed: 100
