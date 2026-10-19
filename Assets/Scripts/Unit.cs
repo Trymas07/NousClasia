@@ -28,6 +28,11 @@ public class Unit : MonoBehaviour
     public int AttackBuffTurns {get; private set;}
     public float AttackBuffMultiplier {get; private set;}
 
+    public bool IsStunned {get; private set;}
+    public bool IsCharging {get; private set;}
+    public string ChargingSkillName {get; private set;}
+    public Unit ChargingTarget {get; private set;}
+
     public List<string> EquippedSanitySkills {get; private set;} = new List<string>();
 
     private void Awake()
@@ -63,9 +68,16 @@ public class Unit : MonoBehaviour
         AttackBuffTurns = 0;
         AttackBuffMultiplier = 1.0f;
 
+        IsStunned = false;
+        IsCharging = false;
+        ChargingSkillName = "";
+        ChargingTarget = null;
+
         EquippedSanitySkills.Clear();
         EquippedSanitySkills.Add("Heal");
         EquippedSanitySkills.Add("AttackBuff");
+        EquippedSanitySkills.Add("Charged Attack");
+        EquippedSanitySkills.Add("Stun Attack");
     }
 
     public void StartGuard()
@@ -77,6 +89,32 @@ public class Unit : MonoBehaviour
     {
         IsGuarding = false;
     }
+
+    public void StartCharging(string skillName, Unit target)
+    {
+        IsCharging = true;
+        ChargingSkillName = skillName;
+        ChargingTarget = target;
+    }
+
+    public void ConsumeCharge()
+    {
+        IsCharging = false;
+        ChargingSkillName = "";
+        ChargingTarget = null;
+    }
+
+    public void ApplyStun()
+    {
+        IsStunned = true;
+        if (IsCharging)
+        {
+            Debug.Log($"{UnitName} was knocked off balance. Charged attack interrupted");
+            ConsumeCharge();
+        }
+    }
+
+    public void ClearStun() => IsStunned = false;
 
     public void OnTurnStart()
     {

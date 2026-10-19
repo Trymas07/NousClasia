@@ -15,9 +15,9 @@ MonoBehaviour:
   unitName: Hero
   unitLevel: 1
   maxHP: 100
-  maxMP: 20
+  maxSanity: 100
   attack: 20
   defense: 10
   intelligence: 15
   resistance: 8
-  speed: 100
+  speed: 16

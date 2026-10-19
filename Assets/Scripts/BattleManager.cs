@@ -144,6 +144,20 @@ public class BattleManager : MonoBehaviour
 
         currentActor.OnTurnStart();
 
+        if (currentActor.IsStunned)
+        {
+            Debug.Log($"{currentActor.UnitName} is stunned and loses its turn");
+            currentActor.ClearStun();
+            NextTurn();
+            return;
+        }
+
+        if (currentActor.IsCharging)
+        {
+            StartCoroutine(ExecuteChargedAttack(currentActor));
+            return;
+        }
+
         if (currentActor == playerUnit)
         {
             OpenMainActionsMenu();
@@ -152,6 +166,48 @@ public class BattleManager : MonoBehaviour
         {
             StartCoroutine(SingleEnemyTurn(currentActor));
         }
+    }
+
+    private IEnumerator ExecuteChargedAttack(Unit actor)
+    {
+        State = BattleState.BUSY;
+        string skillName = actor.ChargingSkillName;
+        Unit target = actor.ChargingTarget;
+
+        actor.ConsumeCharge();
+
+        if (target == null || target.IsDead())
+        {
+            if (actor == playerUnit) target = enemyUnits.FirstOrDefault(e => e != null && e.gameObject.activeSelf && !e.IsDead());
+            else target = playerUnit;
+        }
+
+        Debug.Log($"{actor.UnitName} is realising its charged attack: {skillName}");
+        yield return new WaitForSeconds(0.5f);
+
+        if (target != null)
+        {
+            if (target.CheckEvade(actor))
+            {
+                Debug.Log($"but {target.UnitName} evades the attack");
+            }
+            else
+            {
+                float multiplier = skillName == "Charged Attack" ? 2.5f : 2.0f;
+                int dmg = target.TakePhysicalDamage(actor, multiplier);
+                Debug.Log($"Deals massive {dmg} damage");
+            }
+        }
+
+        if (playerHUD != null) playerHUD.SetHUD(playerUnit);
+        for (int i = 0; i < enemyUnits.Count; i++)
+        {
+            if (enemyHUDList.Count > i && enemyHUDList[i] != null && enemyUnits[i] != null)
+            enemyHUDList[i].SetHUD(enemyUnits[i]); 
+        }
+
+        yield return new WaitForSeconds(1.0f);
+        NextTurn();
     }
 
     public void OpenMainActionsMenu()
@@ -396,9 +452,22 @@ public class BattleManager : MonoBehaviour
         State = BattleState.BUSY;
         ShowPanel(null);
 
+        Unit targetEnemy = null;
+        BattleHUD targetHUD = null;
+
+        if (targetIndex >= 0 && targetIndex < enemyUnits.Count)
+        {
+            targetEnemy = enemyUnits[targetIndex];
+            if (targetIndex < enemyHUDList.Count)
+            {
+                targetHUD = enemyHUDList[targetIndex];
+            }
+        }
+
         bool costPaid = true;
         if (skillName == "Heal") costPaid = playerUnit.ConsumeSanity(20);
         else if (skillName == "AttackBuff") costPaid = playerUnit.ConsumeSanity(35);
+        else if (skillName == "Stun Attack") costPaid = playerUnit.ConsumeSanity(25);
 
         if (!costPaid)
         {
@@ -418,12 +487,46 @@ public class BattleManager : MonoBehaviour
             playerUnit.ApplyAttackBuff(turns: 4, multiplier: 1.30f);
             Debug.Log($"{playerUnit.UnitName} feeds on madness (35 Sanity). Attacks are 30% stronger for 3 turns");
         }
+        else if (skillName == "Charged Attack")
+        {
+            if (targetEnemy != null)
+            {
+                Debug.Log($"{playerUnit.UnitName} is charging a powerful strike (it will hit in the next turn)");
+                playerUnit.StartCharging(skillName, targetEnemy);
+            }
+            else
+            {
+                Debug.Log("No valid target for an attack");
+            }
+        }
+        else if (skillName == "Stun Attack")
+        {
+            if (targetEnemy != null)
+            {
+                if (!targetEnemy.CheckEvade(playerUnit))
+                {
+                    int dmg = targetEnemy.TakePhysicalDamage(playerUnit, 0.8f);
+                    Debug.Log($"Stun attack deals {dmg} damage to {targetEnemy.UnitName}!");
+                    
+                    if (Random.value <= 0.6f)
+                    {
+                        targetEnemy.ApplyStun();
+                        Debug.Log($">>> {targetEnemy.UnitName} is stunned <<<");
+                    }
+                }
+                else 
+                {
+                    Debug.Log("Attack missed");
+                }
+            }
+        }
         else
         {
             Debug.Log($"Offensive skill used: {skillName}");
         }
 
         if (playerHUD != null) playerHUD.SetHUD(playerUnit);
+        if (targetHUD != null && targetEnemy != null) targetHUD.SetHUD(targetEnemy);
 
         yield return new WaitForSeconds(1.0f);
         NextTurn();
@@ -432,20 +535,52 @@ public class BattleManager : MonoBehaviour
     private IEnumerator SingleEnemyTurn(Unit enemyActor)
     {
         State = BattleState.ENEMYTURN;
+        
+        int actionRoll = Random.Range(0, 100);
 
-        Debug.Log($"{enemyActor.UnitName} is attacking");
-        yield return new WaitForSeconds(0.5f);
+        if (actionRoll < 30) 
+        {
+            Debug.Log($"{enemyActor.UnitName} is charging a powerful strike");
+            enemyActor.StartCharging("Powerful strike", playerUnit);
+        }
+        else if (actionRoll < 60)
+        {
+            Debug.Log($"{enemyActor.UnitName} lunges forward with a terrifying scream");
+            yield return new WaitForSeconds(0.5f);
 
-        if (playerUnit.CheckEvade(enemyActor))
-        {
-            Debug.Log($"{playerUnit.UnitName} evaded {enemyActor.UnitName} attack");
+            if (playerUnit.CheckEvade(enemyActor))
+            {
+                Debug.Log($"{playerUnit.UnitName} somehow evades the attack");
+            }
+            else
+            {
+                int damageDealt = playerUnit.TakePhysicalDamage(enemyActor, 0.8f);
+                Debug.Log($"Deals {damageDealt} damage");
+                
+                if (Random.value <= 0.4f)
+                {
+                    playerUnit.ApplyStun();
+                    Debug.Log($">>> {playerUnit.UnitName} is stunned <<<");
+                }
+            }
         }
-        else
+        else 
         {
-            int damageDealt = playerUnit.TakePhysicalDamage(enemyActor, skillMiltiplier: 1.0f);
-            if (playerHUD != null) playerHUD.SetHP(playerUnit.CurrentHP, playerUnit.MaxHP);
-            Debug.Log($"{enemyActor.UnitName} dealt {damageDealt} damage to the Player");
+            Debug.Log($"{enemyActor.UnitName} is attacking");
+            yield return new WaitForSeconds(0.5f);
+
+            if (playerUnit.CheckEvade(enemyActor))
+            {
+                Debug.Log($"{playerUnit.UnitName} evaded {enemyActor.UnitName} attack");
+            }
+            else
+            {
+                int damageDealt = playerUnit.TakePhysicalDamage(enemyActor, 1.0f);
+                Debug.Log($"{enemyActor.UnitName} dealt {damageDealt} damage to the Player");
+            }
         }
+
+        if (playerHUD != null) playerHUD.SetHUD(playerUnit);
 
         yield return new WaitForSeconds(1.0f);
         NextTurn();
