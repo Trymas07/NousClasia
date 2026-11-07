@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using System.Linq;
 
-public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_SANITY_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
+public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_SANITY_SUBMENU, PLAYERTURN_ITEM_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
 
 public class BattleManager : MonoBehaviour
 {
@@ -239,7 +239,7 @@ public class BattleManager : MonoBehaviour
     {
         if (State != BattleState.PLAYERTURN_MAIN) return;
 
-        State = BattleState.PLAYERTURN_SUBMENU;
+        State = BattleState.PLAYERTURN_ITEM_SUBMENU;
         ShowPanel(itemSubPanel);
         Debug.Log("Opening inventory");
     }
@@ -264,8 +264,10 @@ public class BattleManager : MonoBehaviour
 
     public void OnBackButton()
     {
-        if (State != BattleState.PLAYERTURN_SUBMENU && State != BattleState.PLAYERTURN_SANITY_SUBMENU) return;
-
+        if (State != BattleState.PLAYERTURN_SUBMENU && 
+            State != BattleState.PLAYERTURN_SANITY_SUBMENU && 
+            State != BattleState.PLAYERTURN_ITEM_SUBMENU) return;
+            
         OpenMainActionsMenu();
     }
 
@@ -637,5 +639,58 @@ public class BattleManager : MonoBehaviour
             }
         }
         return true;
+    }
+
+    public void OnItemSlot1() => ExecuteItem(0);
+    public void OnItemSlot2() => ExecuteItem(1);
+    public void OnItemSlot3() => ExecuteItem(2);
+    public void OnItemSlot4() => ExecuteItem(3);
+
+    private void ExecuteItem(int slotIndex)
+    {
+        if (State != BattleState.PLAYERTURN_ITEM_SUBMENU) return;
+
+        if (slotIndex >= playerUnit.Inventory.Count)
+        {
+            Debug.Log("This inventory slot is empty");
+            return;
+        }
+
+        InventoryItem item = playerUnit.Inventory[slotIndex];
+
+        if (item.quantity <= 0)
+        {
+            Debug.Log($"You have run out of {item.itemName}");
+            return;
+        }
+
+        StartCoroutine(PlayerItemSequence(item));
+    }
+
+    private IEnumerator PlayerItemSequence(InventoryItem item)
+    {
+        State = BattleState.BUSY;
+        ShowPanel(null);
+
+        item.quantity--;
+        Debug.Log($"{playerUnit.UnitName} consumes {item.itemName}. Remaining: {item.quantity}");
+
+        if (item.itemName == "Painkillers")
+        {
+            int healAmount = 40;
+            playerUnit.Heal(healAmount);
+            Debug.Log($"Physical pain subsides. Recovered {healAmount} HP");
+        }
+        else if (item.itemName == "Sedative")
+        {
+            int sanityAmount = 30;
+            playerUnit.RestoreSanity(sanityAmount);
+            Debug.Log($"The voices fade away. Recovered {sanityAmount} Sanity");
+        }
+
+        if (playerHUD != null) playerHUD.SetHUD(playerUnit);
+
+        yield return new WaitForSeconds(1.0f);
+        NextTurn();
     }
 }

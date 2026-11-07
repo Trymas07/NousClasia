@@ -78,6 +78,10 @@ public class Unit : MonoBehaviour
         EquippedSanitySkills.Add("AttackBuff");
         EquippedSanitySkills.Add("Charged Attack");
         EquippedSanitySkills.Add("Stun Attack");
+
+        Inventory.Clear();
+        Inventory.Add(new InventoryItem { itemName = "Painkillers", quantity = 3 });
+        Inventory.Add(new InventoryItem { itemName = "Sedative", quantity = 2 });
     }
 
     public void StartGuard()
@@ -226,4 +230,18 @@ public class Unit : MonoBehaviour
     {
         return CurrentHP <= 0;
     }
+
+    public List<InventoryItem> Inventory { get; private set; } = new List<InventoryItem>();
+
+    public void RestoreSanity(int amount)
+    {
+        CurrentSanity = Mathf.Min(MaxSanity, CurrentSanity + amount);
+    }
+}
+
+[System.Serializable]
+public class InventoryItem
+{
+    public string itemName;
+    public int quantity;
 }
