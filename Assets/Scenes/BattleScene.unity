@@ -1662,6 +1662,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 285314fdb4996f74681a5b7a9f5cb2e4, type: 2}
+  isPlayer: 0
 --- !u!1 &411214308
 GameObject:
   m_ObjectHideFlags: 0
@@ -3085,6 +3086,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 285314fdb4996f74681a5b7a9f5cb2e4, type: 2}
+  isPlayer: 0
 --- !u!1 &801554362
 GameObject:
   m_ObjectHideFlags: 0
@@ -5218,6 +5220,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: e32a96dd9f24f8340acd9927bfad8e32, type: 2}
+  isPlayer: 1
 --- !u!1 &1410102366
 GameObject:
   m_ObjectHideFlags: 0
@@ -6443,6 +6446,50 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1536639110}
   m_CullTransparentMesh: 1
+--- !u!1 &1536733162
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1536733164}
+  - component: {fileID: 1536733163}
+  m_Layer: 0
+  m_Name: PlayerDataManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1536733163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536733162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 012e6f2a7d3fe804fb1e1651f32dc1c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerDataManager
+--- !u!4 &1536733164
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1536733162}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.13339, y: 0.52649, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1572445682
 GameObject:
   m_ObjectHideFlags: 0
@@ -7569,6 +7616,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 285314fdb4996f74681a5b7a9f5cb2e4, type: 2}
+  isPlayer: 0
 --- !u!1 &1782062279
 GameObject:
   m_ObjectHideFlags: 0
@@ -10000,3 +10048,4 @@ SceneRoots:
   - {fileID: 1177602564}
   - {fileID: 1290868670}
   - {fileID: 2052894297}
+  - {fileID: 1536733164}

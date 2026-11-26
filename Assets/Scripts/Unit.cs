@@ -19,7 +19,7 @@ public class Unit : MonoBehaviour
 
     public int Attack {get; private set;}
     public int Defense {get; private set;}
-    public int Intelligence { get; private set;}
+    public int Intelligence { get; private set; } = 10;
     public int Resistance {get; private set;}
     public int Speed {get; private set;}
     public bool IsGuarding {get; private set;} 
@@ -32,6 +32,11 @@ public class Unit : MonoBehaviour
     public bool IsCharging {get; private set;}
     public string ChargingSkillName {get; private set;}
     public Unit ChargingTarget {get; private set;}
+
+    public int Level { get; private set; } = 1;
+    public int CurrentXP { get; private set; } = 0;
+    public int XPToNextLevel { get; private set; } = 100;
+    public int UnallocatedStatPoints { get; private set; } = 15;
 
     public List<string> EquippedSanitySkills {get; private set;} = new List<string>();
 
@@ -82,6 +87,18 @@ public class Unit : MonoBehaviour
         Inventory.Clear();
         Inventory.Add(new InventoryItem { itemName = "Painkillers", quantity = 3 });
         Inventory.Add(new InventoryItem { itemName = "Sedative", quantity = 2 });
+
+        if (isPlayer && PlayerDataManager.Instance != null)
+        {
+            if (PlayerDataManager.Instance.HasInitializedData)
+            {
+                LoadFromManager();
+            }
+            else
+            {
+                SaveToManager();
+            }
+        }
     }
 
     public void StartGuard()
@@ -237,7 +254,85 @@ public class Unit : MonoBehaviour
     {
         CurrentSanity = Mathf.Min(MaxSanity, CurrentSanity + amount);
     }
+
+    public void GainXP(int amount)
+    {
+        CurrentXP += amount;
+        while (CurrentXP >= XPToNextLevel)
+        {
+            CurrentXP -= XPToNextLevel;
+            Level++;
+            UnallocatedStatPoints += 3;
+            XPToNextLevel = Mathf.RoundToInt(XPToNextLevel * 1.5f);
+        }
+
+        if (isPlayer) SaveToManager();
+    }
+
+    public void UpdateStats(int newHP, int newSanity, int newAttack, int newDefense, int newSpeed, int newIntelligence, int remainingPoints)
+    {
+        MaxHP = newHP;
+        MaxSanity = newSanity;
+        Attack = newAttack;
+        Defense = newDefense;
+        Speed = newSpeed;
+        Intelligence = newIntelligence;
+        UnallocatedStatPoints = remainingPoints;
+        
+        Heal(MaxHP);
+        RestoreSanity(MaxSanity);
+
+        if (isPlayer) SaveToManager();
+    }
+
+    public bool isPlayer;
+
+    public void SaveToManager()
+    {
+        if (!isPlayer || PlayerDataManager.Instance == null) return;
+
+        PlayerStateData data = new PlayerStateData
+        {
+            level = Level,
+            currentXP = CurrentXP,
+            xpToNextLevel = XPToNextLevel,
+            unallocatedStatPoints = UnallocatedStatPoints,
+            maxHP = MaxHP,
+            currentHP = CurrentHP,
+            maxSanity = MaxSanity,
+            currentSanity = CurrentSanity,
+            attack = Attack,
+            defense = Defense,
+            speed = Speed,
+            intelligence = Intelligence
+        };
+
+        PlayerDataManager.Instance.SavePlayerState(data);
+    }
+
+    public void LoadFromManager()
+    {
+        if (!isPlayer || PlayerDataManager.Instance == null || !PlayerDataManager.Instance.HasInitializedData) return;
+
+        PlayerStateData data = PlayerDataManager.Instance.SavedData;
+
+        Level = data.level;
+        CurrentXP = data.currentXP;
+        XPToNextLevel = data.xpToNextLevel;
+        UnallocatedStatPoints = data.unallocatedStatPoints;
+        MaxHP = data.maxHP;
+        CurrentHP = data.currentHP;
+        MaxSanity = data.maxSanity;
+        CurrentSanity = data.currentSanity;
+        Attack = data.attack;
+        Defense = data.defense;
+        Speed = data.speed;
+        Intelligence = data.intelligence;
+    }
+
 }
+
+
 
 [System.Serializable]
 public class InventoryItem
