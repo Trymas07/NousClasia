@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 public class Unit : MonoBehaviour
 {
-    [SerializeField] private UnitData unitData;
+    [SerializeField] public UnitData unitData;
 
     public string UnitName {get; private set;}
     public int UnitLevel {get; private set;}
@@ -36,7 +36,7 @@ public class Unit : MonoBehaviour
     public int Level { get; private set; } = 1;
     public int CurrentXP { get; private set; } = 0;
     public int XPToNextLevel { get; private set; } = 100;
-    public int UnallocatedStatPoints { get; private set; } = 15;
+    public int UnallocatedStatPoints { get; private set; } = 0;
 
     public List<string> EquippedSanitySkills {get; private set;} = new List<string>();
 

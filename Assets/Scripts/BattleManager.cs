@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.InputSystem;
 using System.Linq;
 
-public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_SANITY_SUBMENU, PLAYERTURN_ITEM_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST }
+public enum BattleState { START, PLAYERTURN_MAIN, PLAYERTURN_SUBMENU, PLAYERTURN_SANITY_SUBMENU, PLAYERTURN_ITEM_SUBMENU, PLAYERTURN_TARGETING, ENEMYTURN, BUSY, WON, LOST, ESCAPED }
 
 public class BattleManager : MonoBehaviour
 {
@@ -596,14 +596,50 @@ public class BattleManager : MonoBehaviour
         ShowPanel(null);
         Debug.Log("Escaped from battle");
 
-        State = BattleState.WON;
+        State = BattleState.ESCAPED;
         EndBattle();
     }
 
     private void EndBattle()
     {
+        ShowPanel(null);
+
         if (State == BattleState.WON)
         {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.IsReturningFromBattle = true;
+            }
+
+            int totalXP = 0;
+            foreach (Unit enemy in enemyUnits)
+            {
+                if (enemy != null && enemy.gameObject.activeSelf && enemy.unitData != null)
+                {
+                    totalXP += enemy.unitData.xpReward;
+                }
+            }
+
+            int startLevel = playerUnit.Level;
+            int startXP = playerUnit.CurrentXP;
+            int startMaxXP = playerUnit.XPToNextLevel;
+
+            playerUnit.GainXP(totalXP);
+            playerUnit.SaveToManager();
+
+            if (BattleVictoryUI.Instance != null)
+            {
+                BattleVictoryUI.Instance.ShowVictory(totalXP, startLevel, startXP, startMaxXP);
+            }
+            else
+            {
+                SceneManager.LoadScene(overworldSceneName);
+            }
+        }
+        else if (State == BattleState.ESCAPED)
+        {
+            playerUnit.SaveToManager();
+
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.IsReturningFromBattle = true;

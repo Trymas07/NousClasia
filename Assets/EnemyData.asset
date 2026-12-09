@@ -15,9 +15,10 @@ MonoBehaviour:
   unitName: Enemy
   unitLevel: 1
   maxHP: 35
-  maxMP: 10
+  maxSanity: 100
   attack: 12
   defense: 5
   intelligence: 5
   resistance: 5
   speed: 8
+  xpReward: 60

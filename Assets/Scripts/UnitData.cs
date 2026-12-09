@@ -14,5 +14,6 @@ public class UnitData : ScriptableObject
     public int intelligence = 15;
     public int resistance = 8;
     public int speed = 12;
+    public int xpReward = 50;
 
 }
