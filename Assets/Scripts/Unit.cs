@@ -328,6 +328,12 @@ public class Unit : MonoBehaviour
         Defense = data.defense;
         Speed = data.speed;
         Intelligence = data.intelligence;
+
+        if (PlayerDataManager.Instance.IsLoadingFromSave && data.hasSavedPosition)
+        {
+            transform.position = new Vector3(data.posX, data.posY, transform.position.z);
+            PlayerDataManager.Instance.IsLoadingFromSave = false;
+        }
     }
 
 }

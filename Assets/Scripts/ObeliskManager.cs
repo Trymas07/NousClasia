@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 
 public class ObeliskManager : MonoBehaviour
 {
@@ -24,6 +25,7 @@ public class ObeliskManager : MonoBehaviour
 
     public void OpenMenu()
     {
+        if (saveFeedbackText != null) saveFeedbackText.gameObject.SetActive(false);
         IsMenuOpen = true;
         obeliskPanel.SetActive(true);
     }
@@ -34,9 +36,29 @@ public class ObeliskManager : MonoBehaviour
         obeliskPanel.SetActive(false);
     }
 
+    public TextMeshProUGUI saveFeedbackText;
+
     public void OnSaveGameClicked()
     {
-        Debug.Log("Game progress saved.");
+        Unit player = LevelUpManager.Instance != null ? LevelUpManager.Instance.playerUnit : null;
+
+        if (player != null)
+        {
+            player.Heal(player.MaxHP);
+            player.RestoreSanity(player.MaxSanity);
+            player.SaveToManager();
+
+            if (PlayerDataManager.Instance != null)
+            {
+                PlayerDataManager.Instance.WriteSaveToFile(player.transform.position);
+            }
+        }
+
+        if (saveFeedbackText != null)
+        {
+            saveFeedbackText.gameObject.SetActive(true);
+            saveFeedbackText.text = "Progress Saved";
+        }
     }
 
     public void OnAllocateStatsClicked()

@@ -4,8 +4,12 @@ using UnityEngine;
 using TMPro;
 using UnityEngine.InputSystem;
 
+
 public class DialogueManager : MonoBehaviour
 {
+    private Coroutine typingCoroutine;
+    private int dialogueStartFrame;
+
     public static DialogueManager Instance { get; private set; }
 
     public GameObject dialoguePanel;
@@ -34,6 +38,7 @@ public class DialogueManager : MonoBehaviour
 
     private void Update()
     {
+        if (Time.frameCount == dialogueStartFrame) return;
         if (!IsDialogueActive) return;
 
         if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame && !isTyping)
@@ -44,6 +49,7 @@ public class DialogueManager : MonoBehaviour
 
     public void StartDialogue(Dialogue dialogue)
     {
+        dialogueStartFrame = Time.frameCount;
         IsDialogueActive = true;
         dialoguePanel.SetActive(true);
         nameText.text = dialogue.name;
@@ -72,7 +78,11 @@ public class DialogueManager : MonoBehaviour
         }
 
         string currentSentence = sentences.Dequeue();
-        StartCoroutine(TypeSentence(currentSentence));
+        if (typingCoroutine != null)
+        {
+            StopCoroutine(typingCoroutine);
+        }
+        typingCoroutine = StartCoroutine(TypeSentence(currentSentence));
     }
 
     private IEnumerator TypeSentence(string sentence)

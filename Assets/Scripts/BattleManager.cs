@@ -649,7 +649,10 @@ public class BattleManager : MonoBehaviour
         }
         else if (State == BattleState.LOST)
         {
-            Debug.Log("Defeat");
+            if (BattleDefeatUI.Instance != null)
+            {
+                BattleDefeatUI.Instance.ShowDefeat();
+            }
         }
     }
 
