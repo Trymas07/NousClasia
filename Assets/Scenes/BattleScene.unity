@@ -2059,6 +2059,7 @@ GameObject:
   - component: {fileID: 374932642}
   - component: {fileID: 374932641}
   - component: {fileID: 374932643}
+  - component: {fileID: 374932644}
   m_Layer: 0
   m_Name: Enemy (2)
   m_TagString: Untagged
@@ -2155,6 +2156,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 285314fdb4996f74681a5b7a9f5cb2e4, type: 2}
   isPlayer: 0
+--- !u!95 &374932644
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 374932640}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &411214308
 GameObject:
   m_ObjectHideFlags: 0
@@ -3834,6 +3857,7 @@ GameObject:
   - component: {fileID: 761112089}
   - component: {fileID: 761112088}
   - component: {fileID: 761112090}
+  - component: {fileID: 761112091}
   m_Layer: 0
   m_Name: Enemy (1)
   m_TagString: Untagged
@@ -3930,6 +3954,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 285314fdb4996f74681a5b7a9f5cb2e4, type: 2}
   isPlayer: 0
+--- !u!95 &761112091
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 761112087}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &801554362
 GameObject:
   m_ObjectHideFlags: 0
@@ -5995,6 +6041,12 @@ MonoBehaviour:
   - {fileID: 1715651013}
   targetIndicator: {fileID: 2052894295}
   indicatorOffset: 2
+  enemyPool:
+  - {fileID: 11400000, guid: 660925256aa291940b946ba187e13f34, type: 2}
+  - {fileID: 11400000, guid: a5cc44f0bf734fe4fae2b90b492d1875, type: 2}
+  - {fileID: 11400000, guid: f01562a604e179e40b11e7c4a045ec7a, type: 2}
+  - {fileID: 11400000, guid: 1f1a061f968f44e45bbd7d0a58cfa8e1, type: 2}
+  - {fileID: 11400000, guid: c082f21abe0b97845bf5713080a803b8, type: 2}
 --- !u!4 &1290868670
 Transform:
   m_ObjectHideFlags: 0
@@ -8990,6 +9042,7 @@ GameObject:
   - component: {fileID: 1736957475}
   - component: {fileID: 1736957474}
   - component: {fileID: 1736957476}
+  - component: {fileID: 1736957477}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -9086,6 +9139,28 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Unit
   unitData: {fileID: 11400000, guid: 285314fdb4996f74681a5b7a9f5cb2e4, type: 2}
   isPlayer: 0
+--- !u!95 &1736957477
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1736957473}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1782062279
 GameObject:
   m_ObjectHideFlags: 0

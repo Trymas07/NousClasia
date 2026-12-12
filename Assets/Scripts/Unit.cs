@@ -1,51 +1,64 @@
 using System.Collections.Generic;
-using System.Data.Common;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 public class Unit : MonoBehaviour
 {
     [SerializeField] public UnitData unitData;
+    public bool isPlayer;
 
-    public string UnitName {get; private set;}
-    public int UnitLevel {get; private set;}
+    private SpriteRenderer spriteRenderer;
+    private Animator animator;
 
-    public int MaxHP {get; private set;}
-    public int CurrentHP {get; private set;}
+    public string UnitName { get; private set; }
+    public int UnitLevel { get; private set; }
 
-    public int MaxSanity {get; private set;}
-    public int CurrentSanity {get; private set;}
+    public int MaxHP { get; private set; }
+    public int CurrentHP { get; private set; }
 
-    public int Attack {get; private set;}
-    public int Defense {get; private set;}
+    public int MaxSanity { get; private set; }
+    public int CurrentSanity { get; private set; }
+
+    public int Attack { get; private set; }
+    public int Defense { get; private set; }
     public int Intelligence { get; private set; } = 10;
-    public int Resistance {get; private set;}
-    public int Speed {get; private set;}
-    public bool IsGuarding {get; private set;} 
-    public float MaxEvasionCap {get; private set;}
-    
-    public int AttackBuffTurns {get; private set;}
-    public float AttackBuffMultiplier {get; private set;}
+    public int Resistance { get; private set; }
+    public int Speed { get; private set; }
+    public int XPReward { get; private set; }
+    public bool IsGuarding { get; private set; }
+    public float MaxEvasionCap { get; private set; }
 
-    public bool IsStunned {get; private set;}
-    public bool IsCharging {get; private set;}
-    public string ChargingSkillName {get; private set;}
-    public Unit ChargingTarget {get; private set;}
+    public int AttackBuffTurns { get; private set; }
+    public float AttackBuffMultiplier { get; private set; }
+
+    public bool IsStunned { get; private set; }
+    public int PoisonTurns { get; private set; }
+    public float PoisonAttackReduction { get; private set; }
+    public bool IsPoisoned => PoisonTurns > 0;
+
+    public int BurnTurns { get; private set; }
+    public float BurnMaxHPPercent { get; private set; }
+    public bool IsBurned => BurnTurns > 0;
+
+    public bool IsCharging { get; private set; }
+    public string ChargingSkillName { get; private set; }
+    public Unit ChargingTarget { get; private set; }
 
     public int Level { get; private set; } = 1;
     public int CurrentXP { get; private set; } = 0;
     public int XPToNextLevel { get; private set; } = 100;
     public int UnallocatedStatPoints { get; private set; } = 0;
 
-    public List<string> EquippedSanitySkills {get; private set;} = new List<string>();
+    public List<string> EquippedSanitySkills { get; private set; } = new List<string>();
+    public List<InventoryItem> Inventory { get; private set; } = new List<InventoryItem>();
 
     private void Awake()
     {
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        animator = GetComponent<Animator>();
         InitializeUnit();
     }
 
-    public void InitializeUnit()
+    public void InitializeUnit(int referencePlayerLevel = 1)
     {
         if (unitData == null)
         {
@@ -53,20 +66,60 @@ public class Unit : MonoBehaviour
             return;
         }
 
+        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+        if (animator == null) animator = GetComponent<Animator>();
+
+        if (spriteRenderer != null && unitData.unitSprite != null)
+        {
+            spriteRenderer.sprite = unitData.unitSprite;
+        }
+
+        if (animator != null)
+        {
+            animator.runtimeAnimatorController = unitData.animatorController;
+        }
+
         UnitName = unitData.unitName;
-        UnitLevel = unitData.unitLevel;
 
-        MaxHP = unitData.maxHP;
-        CurrentHP = MaxHP;
+        if (isPlayer)
+        {
+            UnitLevel = unitData.unitLevel;
+            MaxHP = unitData.maxHP;
+            CurrentHP = MaxHP;
+            MaxSanity = unitData.maxSanity;
+            CurrentSanity = MaxSanity;
+            Attack = unitData.attack;
+            Defense = unitData.defense;
+            Intelligence = unitData.intelligence;
+            Resistance = unitData.resistance;
+            Speed = unitData.speed;
+            XPReward = unitData.xpReward;
+        }
+        else
+        {
+            int minLevel = Mathf.Max(1, referencePlayerLevel - 3);
+            int maxLevel = referencePlayerLevel + 3;
+            int scaledLevel = Random.Range(minLevel, maxLevel + 1);
 
-        MaxSanity = unitData.maxSanity;
-        CurrentSanity = MaxSanity;
+            UnitLevel = scaledLevel;
+            Level = scaledLevel;
 
-        Attack = unitData.attack;
-        Defense = unitData.defense;
-        Intelligence = unitData.intelligence;
-        Resistance = unitData.resistance;
-        Speed = unitData.speed;
+            float scaleMultiplier = 1.0f + (scaledLevel - 1) * 0.10f;
+
+            MaxHP = Mathf.Max(1, Mathf.RoundToInt(unitData.maxHP * scaleMultiplier));
+            CurrentHP = MaxHP;
+
+            MaxSanity = Mathf.Max(0, Mathf.RoundToInt(unitData.maxSanity * scaleMultiplier));
+            CurrentSanity = MaxSanity;
+
+            Attack = Mathf.Max(1, Mathf.RoundToInt(unitData.attack * scaleMultiplier));
+            Defense = Mathf.Max(0, Mathf.RoundToInt(unitData.defense * scaleMultiplier));
+            Intelligence = Mathf.Max(1, Mathf.RoundToInt(unitData.intelligence * scaleMultiplier));
+            Resistance = Mathf.Max(0, Mathf.RoundToInt(unitData.resistance * scaleMultiplier));
+            Speed = Mathf.Max(1, Mathf.RoundToInt(unitData.speed * scaleMultiplier));
+            XPReward = Mathf.Max(1, Mathf.RoundToInt(unitData.xpReward * scaleMultiplier));
+        }
+
         IsGuarding = false;
         MaxEvasionCap = 40.0f;
 
@@ -74,6 +127,11 @@ public class Unit : MonoBehaviour
         AttackBuffMultiplier = 1.0f;
 
         IsStunned = false;
+        PoisonTurns = 0;
+        PoisonAttackReduction = 0.20f;
+        BurnTurns = 0;
+        BurnMaxHPPercent = 0.05f;
+
         IsCharging = false;
         ChargingSkillName = "";
         ChargingTarget = null;
@@ -98,6 +156,14 @@ public class Unit : MonoBehaviour
             {
                 SaveToManager();
             }
+        }
+    }
+
+    public void PlayAnimationTrigger(string triggerName)
+    {
+        if (animator != null && animator.runtimeAnimatorController != null && !string.IsNullOrEmpty(triggerName))
+        {
+            animator.SetTrigger(triggerName);
         }
     }
 
@@ -137,6 +203,18 @@ public class Unit : MonoBehaviour
 
     public void ClearStun() => IsStunned = false;
 
+    public void ApplyPoison(int turns = 3, float attackReduction = 0.20f)
+    {
+        PoisonTurns = turns;
+        PoisonAttackReduction = attackReduction;
+    }
+
+    public void ApplyBurn(int turns = 3, float maxHpPercent = 0.05f)
+    {
+        BurnTurns = turns;
+        BurnMaxHPPercent = maxHpPercent;
+    }
+
     public void OnTurnStart()
     {
         IsGuarding = false;
@@ -148,6 +226,27 @@ public class Unit : MonoBehaviour
             {
                 AttackBuffMultiplier = 1.0f;
                 Debug.Log($"The attack buff on {UnitName} has expired");
+            }
+        }
+
+        if (IsBurned)
+        {
+            int burnDamage = Mathf.Max(1, Mathf.RoundToInt(MaxHP * BurnMaxHPPercent));
+            CurrentHP = Mathf.Max(0, CurrentHP - burnDamage);
+            Debug.Log($"{UnitName} suffers {burnDamage} burn damage");
+            BurnTurns--;
+            if (BurnTurns == 0)
+            {
+                Debug.Log($"The burn on {UnitName} has faded");
+            }
+        }
+
+        if (IsPoisoned)
+        {
+            PoisonTurns--;
+            if (PoisonTurns == 0)
+            {
+                Debug.Log($"The poison on {UnitName} has worn off");
             }
         }
     }
@@ -169,14 +268,12 @@ public class Unit : MonoBehaviour
         return roll < evasionChance;
     }
 
-    // Formułka na obrażenia fizyczne: (ATK * skillMiltiplier - DEF * 0.5) * randomModifier (0.9 to 1.1)
     public int TakePhysicalDamage(Unit attacker, float skillMiltiplier = 1.0f)
     {
-        Debug.Log($"[DEBUG] Calculating damage. Current attacker multiplier ({attacker.UnitName}): {attacker.AttackBuffMultiplier}");
-
         float randomModifier = Random.Range(0.9f, 1.1f);
+        float effectiveAttack = attacker.Attack * (attacker.IsPoisoned ? (1.0f - attacker.PoisonAttackReduction) : 1.0f);
 
-        float baseDamage = Mathf.Max(1.0f, attacker.Attack * skillMiltiplier - Defense * 0.5f);
+        float baseDamage = Mathf.Max(1.0f, effectiveAttack * skillMiltiplier - Defense * 0.5f);
         float rawDamage = baseDamage * attacker.AttackBuffMultiplier * randomModifier;
 
         if (IsGuarding)
@@ -186,16 +283,15 @@ public class Unit : MonoBehaviour
 
         int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
         CurrentHP = Mathf.Max(0, CurrentHP - finalDamage);
-        Debug.Log($"[DEBUG] Final damage dealt: {finalDamage}");
         return finalDamage;
     }
 
-    // Formułka na obrażenia magiczne: (INT * skillMultiplier - RES * 0.5) * randomModifier (0.9 to 1.1)
     public int TakeMagicDamage(Unit attacker, float skillMiltiplier = 1.0f)
     {
         float randomModifier = Random.Range(0.9f, 1.1f);
+        float effectiveIntelligence = attacker.Intelligence * (attacker.IsPoisoned ? (1.0f - attacker.PoisonAttackReduction) : 1.0f);
 
-        float baseDamage = Mathf.Max(1.0f, attacker.Intelligence * skillMiltiplier - Resistance * 0.5f);
+        float baseDamage = Mathf.Max(1.0f, effectiveIntelligence * skillMiltiplier - Resistance * 0.5f);
         float rawDamage = baseDamage * attacker.AttackBuffMultiplier * randomModifier;
 
         if (IsGuarding)
@@ -206,6 +302,21 @@ public class Unit : MonoBehaviour
         int finalDamage = Mathf.Max(1, Mathf.RoundToInt(rawDamage));
         CurrentHP = Mathf.Max(0, CurrentHP - finalDamage);
         return finalDamage;
+    }
+
+    public void TakeSanityDamage(int amount)
+    {
+        if (amount <= 0) return;
+        CurrentSanity = Mathf.Clamp(CurrentSanity - amount, 0, MaxSanity);
+    }
+
+    public bool TrySpendSanity(int amount)
+    {
+        if (amount <= 0) return true;
+        if (CurrentSanity < amount) return false;
+
+        CurrentSanity -= amount;
+        return true;
     }
 
     public void Heal(int amount)
@@ -242,13 +353,10 @@ public class Unit : MonoBehaviour
         return Intelligence >= requiredInt;
     }
 
-
     public bool IsDead()
     {
         return CurrentHP <= 0;
     }
-
-    public List<InventoryItem> Inventory { get; private set; } = new List<InventoryItem>();
 
     public void RestoreSanity(int amount)
     {
@@ -278,14 +386,12 @@ public class Unit : MonoBehaviour
         Speed = newSpeed;
         Intelligence = newIntelligence;
         UnallocatedStatPoints = remainingPoints;
-        
+
         Heal(MaxHP);
         RestoreSanity(MaxSanity);
 
         if (isPlayer) SaveToManager();
     }
-
-    public bool isPlayer;
 
     public void SaveToManager()
     {
@@ -335,10 +441,7 @@ public class Unit : MonoBehaviour
             PlayerDataManager.Instance.IsLoadingFromSave = false;
         }
     }
-
 }
-
-
 
 [System.Serializable]
 public class InventoryItem

@@ -10,15 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44aca88ff229f614a94cc53b6b07fa3e, type: 3}
-  m_Name: EnemyData
+  m_Name: TailData
   m_EditorClassIdentifier: Assembly-CSharp::UnitData
-  unitName: Enemy
+  unitName: Tail
   unitLevel: 1
+  unitSprite: {fileID: 5487790228899051271, guid: 6b1493c7624a9ba4281bae807d27d33e, type: 3}
+  animatorController: {fileID: 0}
   maxHP: 35
-  maxSanity: 100
-  attack: 12
-  defense: 5
-  intelligence: 5
+  maxSanity: 0
+  attack: 20
+  defense: 0
+  intelligence: 0
   resistance: 5
-  speed: 8
-  xpReward: 60
+  speed: 20
+  xpReward: 90
+  enemyAttacks: []
